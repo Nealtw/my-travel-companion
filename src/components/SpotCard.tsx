@@ -1,0 +1,177 @@
+// 景點卡片元件：顯示景點資訊、避雷摘要、排序／跨日操作，以及兩個一鍵喚起 Google Maps 的主按鈕
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Clock,
+  ExternalLink,
+  Navigation,
+  Pencil,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
+import type { Spot } from '../types';
+import { CATEGORY_META } from '../utils/categoryStyles';
+import { getMapsInfoUrl, getMapsNavUrl } from '../utils/mapsUtils';
+
+interface SpotCardProps {
+  spot: Spot;
+  index: number;
+  total: number;
+  hasMultipleDays: boolean;
+  isEditing?: boolean;
+  onEdit: (spot: Spot) => void;
+  onDelete: (spot: Spot) => void;
+  onMoveUp: (index: number) => void;
+  onMoveDown: (index: number) => void;
+  onMoveDay: (spot: Spot) => void;
+}
+
+export function SpotCard({
+  spot,
+  index,
+  total,
+  hasMultipleDays,
+  isEditing = false,
+  onEdit,
+  onDelete,
+  onMoveUp,
+  onMoveDown,
+  onMoveDay,
+}: SpotCardProps) {
+  const meta = CATEGORY_META[spot.category] || CATEGORY_META['景點'];
+  const CategoryIcon = meta.icon;
+
+  const infoUrl = getMapsInfoUrl(spot.name, spot.mapsUrl);
+  const navUrl = getMapsNavUrl(spot.name);
+
+  return (
+    <article
+      className={`group relative rounded-2xl border bg-white p-4 sm:p-5 transition-all dark:bg-slate-900 ${
+        isEditing
+          ? 'border-teal-500 ring-2 ring-teal-500/20 dark:border-teal-400'
+          : 'border-slate-200/90 shadow-xs hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:hover:border-slate-700'
+      }`}
+    >
+      {/* 頂部資訊列：順序、時間、停留時間、分類標籤 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            {index + 1}
+          </span>
+          {(spot.time || spot.duration) && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100/80 px-2 py-1 text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+              <Clock className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+              {spot.time && <span>{spot.time}</span>}
+              {spot.time && spot.duration && (
+                <span className="text-slate-400">·</span>
+              )}
+              {spot.duration && <span>{spot.duration}</span>}
+            </span>
+          )}
+          {spot.budget && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100/80 px-2 py-1 text-slate-600 dark:bg-slate-800/80 dark:text-slate-300">
+              <Wallet className="h-3.5 w-3.5 text-slate-400" />
+              <span>{spot.budget}</span>
+            </span>
+          )}
+        </div>
+
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badgeClass}`}
+        >
+          <CategoryIcon className="h-3.5 w-3.5" />
+          {meta.label}
+        </span>
+      </div>
+
+      {/* 景點名稱 */}
+      <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+        {spot.name}
+      </h3>
+
+      {/* 精華摘要 / 避雷重點（支援多行顯示） */}
+      {spot.summary && (
+        <div className="mt-3 rounded-xl bg-slate-50/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 whitespace-pre-line border border-slate-100 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-800">
+          {spot.summary}
+        </div>
+      )}
+
+      {/* 核心功能：Google Maps 一鍵整合按鈕（免 API Key） */}
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <a
+          href={infoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-[0.99] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <ExternalLink className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+          <span>看評價 / 資訊</span>
+        </a>
+        <a
+          href={navUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700 active:scale-[0.99] dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+        >
+          <Navigation className="h-4 w-4 shrink-0" />
+          <span>導航前往</span>
+        </a>
+      </div>
+
+      {/* 卡片底部操作列：上下排序、跨天移動、編輯、刪除 */}
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onMoveUp(index)}
+            disabled={index === 0}
+            title="往上移動"
+            aria-label="往上移動"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onMoveDown(index)}
+            disabled={index === total - 1}
+            title="往下移動"
+            aria-label="往下移動"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onMoveDay(spot)}
+            title={hasMultipleDays ? '移動到其他天' : '移至新的一天'}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            <span>移至他日</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onEdit(spot)}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-300"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>編輯</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(spot)}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>刪除</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Compass / Map Pin mark -->
+  <path d="M256 104c-64.06 0-116 51.94-116 116 0 78.5 96.6 173.4 109.2 185.4a10 10 0 0 0 13.6 0C275.4 393.4 372 298.5 372 220c0-64.06-51.94-116-116-116z" fill="#ffffff"/>
+  <circle cx="256" cy="220" r="46" fill="#0d9488"/>
+  <path d="M256 190l12 30-12 30-12-30z" fill="#ffffff" opacity="0.9"/>
+</svg>
