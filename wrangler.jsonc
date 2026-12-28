@@ -1,8 +1,13 @@
 {
   "name": "my-travel-companion",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "kv_namespaces": [
+    { "binding": "SHARES_KV", "id": "ca57b31e7d8a4cc4afe82274d2ca706c" }
+  ]
 }
