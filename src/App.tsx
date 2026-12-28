@@ -33,9 +33,11 @@ import {
 import { createSampleTrip, generateId } from './data/sampleTrip';
 import {
   copyToClipboard,
-  createShareLink,
+  createBestShareLink,
   downloadTripAsJson,
+  fetchSharedTripById,
   parseShareHash,
+  parseShortShareId,
   portableToTrip,
 } from './utils/shareUtils';
 import { SpotCard } from './components/SpotCard';
@@ -166,25 +168,50 @@ export default function App() {
     };
   }, [showToast]);
 
-  // 4. 偵測 URL Hash 中的 #import=... 分享連結
+  // 4. 偵測 URL Hash 中的短網址（#s=...）或離線壓縮連結（#import=...）
   useEffect(() => {
-    const checkHash = () => {
-      const result = parseShareHash(window.location.hash);
+    const clearHash = () => {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    };
+
+    const checkHash = async () => {
+      const hash = window.location.hash;
+
+      // 優先檢查短網址 #s=xxxxxx
+      const shortId = parseShortShareId(hash);
+      if (shortId) {
+        showToast('正在讀取分享的行程...', 'info');
+        const result = await fetchSharedTripById(shortId);
+        if (result.ok && result.data) {
+          setPendingShareTrip(result.data);
+        } else if (result.error) {
+          showToast(result.error, 'error');
+          clearHash();
+        }
+        return;
+      }
+
+      // 否則檢查離線壓縮連結 #import=...
+      const result = parseShareHash(hash);
       if (!result) return;
       if (result.ok && result.data) {
         setPendingShareTrip(result.data);
       } else if (result.error) {
         showToast(result.error, 'error');
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}`
-        );
+        clearHash();
       }
     };
-    checkHash();
-    window.addEventListener('hashchange', checkHash);
-    return () => window.removeEventListener('hashchange', checkHash);
+
+    void checkHash();
+    const onHashChange = () => {
+      void checkHash();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, [showToast]);
 
   // 取得目前使用中的旅程與當天行程
@@ -489,10 +516,10 @@ export default function App() {
     [activeTrip, handleImportNew, persistTrip, showToast]
   );
 
-  /** 網址分享（支援行動端原生 Web Share API，不支援時自動複製連結） */
+  /** 網址分享（優先產生 Cloudflare KV 短網址，離線時自動退回壓縮長網址；行動端優先呼叫系統分享選單） */
   const handleShareTrip = useCallback(
     async (trip: Trip) => {
-      const shareUrl = createShareLink(trip);
+      const { url: shareUrl, isShort } = await createBestShareLink(trip);
 
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
@@ -501,7 +528,7 @@ export default function App() {
             text: `這是我整理的「${trip.title}」旅遊行程，點擊連結即可直接匯入到 MyTravel Companion！`,
             url: shareUrl,
           });
-          showToast('已開啟系統分享選單');
+          showToast(isShort ? '已產生短網址並開啟分享選單' : '已開啟系統分享選單');
           return;
         } catch (err) {
           // 若使用者主動取消原生分享，不顯示錯誤
@@ -513,7 +540,11 @@ export default function App() {
 
       const ok = await copyToClipboard(shareUrl);
       if (ok) {
-        showToast('已複製分享連結！直接貼到 LINE 傳給旅伴即可匯入');
+        showToast(
+          isShort
+            ? '已複製短網址！直接貼到 LINE 傳給旅伴即可匯入'
+            : '已複製分享連結！直接貼到 LINE 傳給旅伴即可匯入'
+        );
       } else {
         showToast('無法複製連結，請改用「匯出 JSON」分享', 'error');
       }
