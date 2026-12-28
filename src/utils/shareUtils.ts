@@ -202,12 +202,70 @@ export function downloadTripAsJson(trip: Trip): void {
   URL.revokeObjectURL(url);
 }
 
-/** 使用 lz-string 壓縮旅程並產生 #import=... 分享連結 */
+/** 使用 lz-string 壓縮旅程並產生 #import=... 離線分享連結（備援用） */
 export function createShareLink(trip: Trip): string {
   const portable = tripToPortable(trip);
   const compressed = compressToEncodedURIComponent(JSON.stringify(portable));
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   return `${baseUrl}#import=${compressed}`;
+}
+
+/**
+ * 優先透過 Cloudflare Worker + KV 產生短網址（#s=xxxxxx）；
+ * 若處於離線狀態或尚未綁定 KV，則自動退回 lz-string 免後端分享連結。
+ */
+export async function createBestShareLink(
+  trip: Trip
+): Promise<{ url: string; isShort: boolean }> {
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+
+  if (typeof navigator !== 'undefined' && navigator.onLine) {
+    try {
+      const portable = tripToPortable(trip);
+      const res = await fetch('./api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(portable),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as { id?: string };
+        if (data?.id) {
+          return { url: `${baseUrl}#s=${data.id}`, isShort: true };
+        }
+      }
+    } catch {
+      // 網路異常或未啟用 Worker 時靜默退回免後端壓縮連結
+    }
+  }
+
+  return { url: createShareLink(trip), isShort: false };
+}
+
+/** 偵測 URL Hash 中的短網址代碼（#s=xxxxxx） */
+export function parseShortShareId(hash: string): string | null {
+  if (!hash || !hash.startsWith('#s=')) return null;
+  const id = hash.slice('#s='.length).trim();
+  return /^[a-zA-Z0-9_-]{4,16}$/.test(id) ? id : null;
+}
+
+/** 透過短網址代碼向 Cloudflare KV 讀取並驗證分享的旅程 */
+export async function fetchSharedTripById(
+  id: string
+): Promise<ValidationResult> {
+  try {
+    const res = await fetch(`./api/share/${encodeURIComponent(id)}`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        return { ok: false, error: '找不到此分享行程，可能已過期或連結不正確。' };
+      }
+      return { ok: false, error: '目前無法讀取分享行程，請確認網路連線。' };
+    }
+    const text = await res.text();
+    return parseAndValidateTripJson(text);
+  } catch {
+    return { ok: false, error: '讀取短網址行程失敗，請確認目前有網路連線。' };
+  }
 }
 
 /** 偵測並解碼 URL Hash 中的 #import=... 旅程資料 */
