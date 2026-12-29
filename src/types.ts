@@ -13,8 +13,12 @@ export const SPOT_CATEGORIES: SpotCategory[] = [
 
 /** 前往下一站的單一交通選項（由 AI 提供多組方案供使用者點選比較） */
 export interface TransportOption {
-  /** 交通方案名稱（例如：名鐵 μ-SKY 特急到名古屋站＋地下鐵到榮） */
+  /** 交通方案名稱（中文，例如：名鐵 μ-SKY 特急到名古屋站＋地下鐵到榮） */
   label: string;
+  /** 日文車次／路線對照（選填，方便看車站看板與買票） */
+  labelJa?: string;
+  /** Google Maps 顯示名稱／英文對照（選填，方便對照導航畫面） */
+  googleMapsLabel?: string;
   /** 預估交通時間（分鐘） */
   minutes: number;
   /** 預估費用（選填，例如：¥1,430+¥210、免費） */
@@ -26,6 +30,8 @@ export interface Spot {
   id: string;
   /** 景點名稱（必填） */
   name: string;
+  /** 日文／當地名稱（選填，方便給司機看或精準搜尋 Google Maps） */
+  nameJa?: string;
   /** 分類標籤 */
   category: SpotCategory;
   /** 預計時間（例如：09:30） */
@@ -72,6 +78,7 @@ export interface Trip {
 /** 匯入 / 匯出 / AI 輸出所使用的精簡 JSON 格式 */
 export interface PortableSpot {
   name: string;
+  nameJa?: string;
   category: SpotCategory;
   time?: string;
   duration?: string;

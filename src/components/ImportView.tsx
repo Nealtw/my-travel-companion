@@ -28,6 +28,7 @@ const EXAMPLE_JSON = `{
       "spots": [
         {
           "name": "博多一雙 博多站東本店",
+          "nameJa": "博多一双 博多駅東本店",
           "category": "餐廳",
           "time": "11:30",
           "duration": "60 分鐘",
@@ -36,11 +37,15 @@ const EXAMPLE_JSON = `{
           "transportToNext": [
             {
               "label": "博多巴士總站直達旅人號巴士",
+              "labelJa": "西鉄バス「旅人」博多バスターミナル→太宰府",
+              "googleMapsLabel": "Nishitetsu Bus Tabito (Hakata Bus Terminal → Dazaifu)",
               "minutes": 45,
               "cost": "¥700"
             },
             {
               "label": "計程車直達太宰府",
+              "labelJa": "",
+              "googleMapsLabel": "",
               "minutes": 30,
               "cost": "約¥6,000"
             }
@@ -48,6 +53,7 @@ const EXAMPLE_JSON = `{
         },
         {
           "name": "太宰府天滿宮",
+          "nameJa": "太宰府天満宮",
           "category": "景點",
           "time": "13:20",
           "duration": "150 分鐘",
