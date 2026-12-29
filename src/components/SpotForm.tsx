@@ -16,6 +16,7 @@ interface SpotFormProps {
 
 const EMPTY_VALUES: SpotFormValues = {
   name: '',
+  nameJa: '',
   category: '景點',
   time: '',
   duration: '',
@@ -38,6 +39,7 @@ export function SpotForm({
     if (initialSpot) {
       setValues({
         name: initialSpot.name,
+        nameJa: initialSpot.nameJa ?? '',
         category: initialSpot.category,
         time: initialSpot.time,
         duration: initialSpot.duration,
@@ -63,6 +65,7 @@ export function SpotForm({
     onSubmit({
       ...values,
       name: values.name.trim(),
+      nameJa: values.nameJa?.trim() || undefined,
       time: values.time.trim(),
       duration: values.duration.trim(),
       mapsUrl: values.mapsUrl?.trim() ?? '',
@@ -114,10 +117,28 @@ export function SpotForm({
             setValues((v) => ({ ...v, name: e.target.value }));
             if (error) setError('');
           }}
-          placeholder="例如：一蘭拉麵 總本店、博多運河城"
+          placeholder="例如：蓬萊軒 鰻魚飯三吃、名古屋城"
           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         />
         {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+      </div>
+
+      {/* 日文／當地名稱 */}
+      <div>
+        <label
+          htmlFor="spot-name-ja"
+          className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          日文／當地名稱（選填）
+        </label>
+        <input
+          id="spot-name-ja"
+          type="text"
+          value={values.nameJa ?? ''}
+          onChange={(e) => setValues((v) => ({ ...v, nameJa: e.target.value }))}
+          placeholder="例如：あつた蓬莱軒（方便給司機看與精準導航）"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+        />
       </div>
 
       {/* 分類標籤 */}

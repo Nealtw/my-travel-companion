@@ -1,9 +1,12 @@
-// 景點卡片元件：顯示景點資訊、避雷摘要、排序／跨日操作，以及兩個一鍵喚起 Google Maps 的主按鈕
+// 景點卡片元件：顯示景點中／日文名稱、避雷摘要、排序／跨日操作，以及兩個一鍵喚起 Google Maps 的主按鈕
+import { useState } from 'react';
 import {
   ArrowDown,
   ArrowRightLeft,
   ArrowUp,
+  Check,
   Clock,
+  Copy,
   ExternalLink,
   Navigation,
   Pencil,
@@ -13,6 +16,7 @@ import {
 import type { Spot } from '../types';
 import { CATEGORY_META } from '../utils/categoryStyles';
 import { getMapsInfoUrl, getMapsNavUrl } from '../utils/mapsUtils';
+import { copyToClipboard } from '../utils/shareUtils';
 
 interface SpotCardProps {
   spot: Spot;
@@ -39,11 +43,22 @@ export function SpotCard({
   onMoveDown,
   onMoveDay,
 }: SpotCardProps) {
+  const [copiedJa, setCopiedJa] = useState(false);
+
   const meta = CATEGORY_META[spot.category] || CATEGORY_META['景點'];
   const CategoryIcon = meta.icon;
 
-  const infoUrl = getMapsInfoUrl(spot.name, spot.mapsUrl);
-  const navUrl = getMapsNavUrl(spot.name);
+  const infoUrl = getMapsInfoUrl(spot.name, spot.mapsUrl, spot.nameJa);
+  const navUrl = getMapsNavUrl(spot.name, spot.nameJa);
+
+  const handleCopyJa = async () => {
+    if (!spot.nameJa) return;
+    const ok = await copyToClipboard(spot.nameJa);
+    if (ok) {
+      setCopiedJa(true);
+      window.setTimeout(() => setCopiedJa(false), 1800);
+    }
+  };
 
   return (
     <article
@@ -89,6 +104,40 @@ export function SpotCard({
       <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
         {spot.name}
       </h3>
+
+      {/* 日文／當地名稱對照（附一鍵複製，方便給司機看或搜尋） */}
+      {spot.nameJa && (
+        <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-slate-50/90 px-2.5 py-1.5 text-xs border border-slate-100 dark:bg-slate-800/50 dark:border-slate-800">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+              日文
+            </span>
+            <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+              {spot.nameJa}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyJa}
+            title="複製日文名稱"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-white hover:text-teal-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-teal-300"
+          >
+            {copiedJa ? (
+              <>
+                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  已複製
+                </span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>複製</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* 精華摘要 / 避雷重點（支援多行顯示） */}
       {spot.summary && (

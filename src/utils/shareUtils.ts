@@ -27,7 +27,7 @@ function stripMarkdownCodeFence(raw: string): string {
   return fenceMatch ? fenceMatch[1].trim() : trimmed;
 }
 
-/** 解析選填的 transportToNext 多選項陣列（格式：[{ label, minutes, cost? }]） */
+/** 解析選填的 transportToNext 多選項陣列（格式：[{ label, labelJa?, googleMapsLabel?, minutes, cost? }]） */
 function parseTransportOptions(raw: unknown): TransportOption[] | undefined {
   if (!Array.isArray(raw) || raw.length === 0) return undefined;
   const options: TransportOption[] = [];
@@ -36,6 +36,11 @@ function parseTransportOptions(raw: unknown): TransportOption[] | undefined {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const obj = item as Record<string, unknown>;
     const label = typeof obj.label === 'string' ? obj.label.trim() : '';
+    const labelJa = typeof obj.labelJa === 'string' ? obj.labelJa.trim() : '';
+    const googleMapsLabel =
+      typeof obj.googleMapsLabel === 'string'
+        ? obj.googleMapsLabel.trim()
+        : '';
     const minutes =
       typeof obj.minutes === 'number' &&
       Number.isFinite(obj.minutes) &&
@@ -47,6 +52,8 @@ function parseTransportOptions(raw: unknown): TransportOption[] | undefined {
     if (label || minutes > 0) {
       options.push({
         label: label || '未命名交通方式',
+        ...(labelJa ? { labelJa } : {}),
+        ...(googleMapsLabel ? { googleMapsLabel } : {}),
         minutes,
         ...(cost ? { cost } : {}),
       });
@@ -138,6 +145,7 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
         };
       }
 
+      const nameJa = typeof sp.nameJa === 'string' ? sp.nameJa.trim() : '';
       const transportToNext = parseTransportOptions(sp.transportToNext);
       const selectedTransportIndex =
         typeof sp.selectedTransportIndex === 'number' &&
@@ -150,6 +158,7 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
 
       validatedSpots.push({
         name: sp.name.trim(),
+        ...(nameJa ? { nameJa } : {}),
         category: rawCategory as SpotCategory,
         time: typeof sp.time === 'string' ? sp.time.trim() : '',
         duration: typeof sp.duration === 'string' ? sp.duration.trim() : '',
@@ -196,6 +205,7 @@ export function portableToTrip(portable: PortableTrip): Trip {
       (s): Spot => ({
         id: generateId(),
         name: s.name,
+        ...(s.nameJa ? { nameJa: s.nameJa } : {}),
         category: s.category,
         time: s.time ?? '',
         duration: s.duration ?? '',
@@ -231,6 +241,7 @@ export function tripToPortable(trip: Trip): PortableTrip {
       ...(d.hotel ? { hotel: d.hotel } : {}),
       spots: d.spots.map((s) => ({
         name: s.name,
+        ...(s.nameJa ? { nameJa: s.nameJa } : {}),
         category: s.category,
         time: s.time || '',
         duration: s.duration || '',
