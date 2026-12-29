@@ -11,36 +11,14 @@ export const SPOT_CATEGORIES: SpotCategory[] = [
   '交通',
 ];
 
-/** 景點間交通工具選項（支援多選勾選） */
-export type TransitMode =
-  | '步行'
-  | '捷運'
-  | '公車'
-  | '火車'
-  | '計程車'
-  | '自駕'
-  | '船'
-  | '飛機';
-
-export const TRANSIT_MODES: TransitMode[] = [
-  '步行',
-  '捷運',
-  '公車',
-  '火車',
-  '計程車',
-  '自駕',
-  '船',
-  '飛機',
-];
-
-/** 從上一站前往本站的預估交通資訊 */
-export interface TransitInfo {
-  /** 預估交通工具（可多選，例如：["步行", "捷運"]） */
-  modes: TransitMode[];
+/** 前往下一站的單一交通選項（由 AI 提供多組方案供使用者點選比較） */
+export interface TransportOption {
+  /** 交通方案名稱（例如：名鐵 μ-SKY 特急到名古屋站＋地下鐵到榮） */
+  label: string;
   /** 預估交通時間（分鐘） */
-  durationMinutes: number;
-  /** 選填：簡短轉乘或路線備註 */
-  note?: string;
+  minutes: number;
+  /** 預估費用（選填，例如：¥1,430+¥210、免費） */
+  cost?: string;
 }
 
 /** 單一景點卡片資料結構 */
@@ -52,7 +30,7 @@ export interface Spot {
   category: SpotCategory;
   /** 預計時間（例如：09:30） */
   time: string;
-  /** 停留時間（例如：1.5 小時） */
+  /** 停留時間（例如：60 分鐘、1.5 小時；出發點可留空） */
   duration: string;
   /** Google Maps 專屬網址（選填，未填時自動以名稱組合搜尋連結） */
   mapsUrl?: string;
@@ -60,14 +38,20 @@ export interface Spot {
   summary: string;
   /** 預算 / 花費備註（選填） */
   budget?: string;
-  /** 從上一站前往本站的預估交通資訊（當日第一站通常留空） */
-  transitFromPrev?: TransitInfo;
+  /** 前往下一站的多種預估交通選項（AI 規劃提供，供使用者切換選擇） */
+  transportToNext?: TransportOption[];
+  /** 目前選中的交通方案索引（預設為 0） */
+  selectedTransportIndex?: number;
 }
 
 /** 單日行程資料結構 */
 export interface TripDay {
   /** 第幾天（1, 2, 3...） */
   dayNumber: number;
+  /** 選填：日期顯示（例如：2/5（五）） */
+  date?: string;
+  /** 選填：當晚入住飯店（例如：名古屋榮弗爾札酒店） */
+  hotel?: string;
   /** 該日景點列表（依陣列順序排列） */
   spots: Spot[];
 }
@@ -75,7 +59,7 @@ export interface TripDay {
 /** 完整旅程資料結構（存於 IndexedDB） */
 export interface Trip {
   id: string;
-  /** 旅程標題（例如：2027 福岡五日遊） */
+  /** 旅程標題（例如：名古屋8天行程） */
   title: string;
   /** 依天數區分的行程陣列 */
   days: TripDay[];
@@ -85,7 +69,7 @@ export interface Trip {
   updatedAt: number;
 }
 
-/** 匯入 / 匯出 / AI 輸出所使用的精簡 JSON 格式（不含內部 id 與時間戳） */
+/** 匯入 / 匯出 / AI 輸出所使用的精簡 JSON 格式 */
 export interface PortableSpot {
   name: string;
   category: SpotCategory;
@@ -94,11 +78,14 @@ export interface PortableSpot {
   mapsUrl?: string;
   summary?: string;
   budget?: string;
-  transitFromPrev?: TransitInfo;
+  transportToNext?: TransportOption[];
+  selectedTransportIndex?: number;
 }
 
 export interface PortableDay {
   dayNumber: number;
+  date?: string;
+  hotel?: string;
   spots: PortableSpot[];
 }
 

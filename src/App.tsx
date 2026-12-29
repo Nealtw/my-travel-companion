@@ -2,6 +2,7 @@
 // 整合 IndexedDB 離線儲存、多趟旅程與天數管理、RWD 雙欄／行動端介面、網址分享與主題切換
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BedDouble,
   CalendarPlus,
   Compass,
   Download,
@@ -19,7 +20,7 @@ import type {
   PortableTrip,
   Spot,
   ThemeMode,
-  TransitInfo,
+  TransportOption,
   Trip,
 } from './types';
 import {
@@ -476,22 +477,49 @@ export default function App() {
     [activeTrip, activeDay, movingSpot, editingSpot, persistTrip, showToast]
   );
 
-  /** 更新景點間的預估交通方式與時間 */
-  const handleUpdateSpotTransit = useCallback(
-    async (spotId: string, transit: TransitInfo | undefined) => {
+  /** 切換某站前往下一站的選中交通方案 */
+  const handleSelectTransport = useCallback(
+    async (prevSpotId: string, optionIndex: number) => {
       if (!activeTrip || !activeDay) return;
       const updatedDays = activeTrip.days.map((d) =>
         d.dayNumber === activeDay.dayNumber
           ? {
               ...d,
               spots: d.spots.map((s) =>
-                s.id === spotId ? { ...s, transitFromPrev: transit } : s
+                s.id === prevSpotId
+                  ? { ...s, selectedTransportIndex: optionIndex }
+                  : s
               ),
             }
           : d
       );
       await persistTrip({ ...activeTrip, days: updatedDays });
-      showToast('已更新預估交通資訊');
+    },
+    [activeTrip, activeDay, persistTrip]
+  );
+
+  /** 編輯某站前往下一站的多組交通方案 */
+  const handleUpdateTransportOptions = useCallback(
+    async (prevSpotId: string, options: TransportOption[] | undefined) => {
+      if (!activeTrip || !activeDay) return;
+      const updatedDays = activeTrip.days.map((d) =>
+        d.dayNumber === activeDay.dayNumber
+          ? {
+              ...d,
+              spots: d.spots.map((s) =>
+                s.id === prevSpotId
+                  ? {
+                      ...s,
+                      transportToNext: options,
+                      selectedTransportIndex: 0,
+                    }
+                  : s
+              ),
+            }
+          : d
+      );
+      await persistTrip({ ...activeTrip, days: updatedDays });
+      showToast('已更新交通方案');
     },
     [activeTrip, activeDay, persistTrip, showToast]
   );
@@ -850,9 +878,19 @@ export default function App() {
                 <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
                   {activeTrip.title}
                 </h1>
-                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Day {activeDay.dayNumber} · 共 {activeDay.spots.length} 個景點
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span>
+                    Day {activeDay.dayNumber}
+                    {activeDay.date ? `（${activeDay.date}）` : ''} · 共{' '}
+                    {activeDay.spots.length} 個景點
+                  </span>
+                  {activeDay.hotel && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-sky-700 ring-1 ring-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30">
+                      <BedDouble className="h-3 w-3" />
+                      <span>{activeDay.hotel}</span>
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="hidden items-center gap-2 lg:flex">
@@ -893,7 +931,12 @@ export default function App() {
                         : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span>Day {day.dayNumber}</span>
+                    <span>
+                      Day {day.dayNumber}
+                      {day.date && day.date !== `Day ${day.dayNumber}`
+                        ? ` ${day.date}`
+                        : ''}
+                    </span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[11px] ${
                         isSelected
@@ -963,7 +1006,8 @@ export default function App() {
                         <TransitConnector
                           prevSpot={activeDay.spots[idx - 1]}
                           nextSpot={spot}
-                          onUpdateTransit={handleUpdateSpotTransit}
+                          onSelectTransport={handleSelectTransport}
+                          onUpdateTransportOptions={handleUpdateTransportOptions}
                           onDelayNextTime={handleDelayNextTime}
                           onShortenNextDuration={handleShortenNextDuration}
                         />

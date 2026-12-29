@@ -5,12 +5,10 @@ import {
 } from 'lz-string';
 import {
   SPOT_CATEGORIES,
-  TRANSIT_MODES,
   type PortableTrip,
   type Spot,
   type SpotCategory,
-  type TransitInfo,
-  type TransitMode,
+  type TransportOption,
   type Trip,
   type TripDay,
 } from '../types';
@@ -29,40 +27,33 @@ function stripMarkdownCodeFence(raw: string): string {
   return fenceMatch ? fenceMatch[1].trim() : trimmed;
 }
 
-/** 解析選填的 transitFromPrev 物件（相容舊版無交通欄位的 JSON） */
-function parseTransitInfo(raw: unknown): TransitInfo | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const obj = raw as Record<string, unknown>;
+/** 解析選填的 transportToNext 多選項陣列（格式：[{ label, minutes, cost? }]） */
+function parseTransportOptions(raw: unknown): TransportOption[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const options: TransportOption[] = [];
 
-  const rawModes = Array.isArray(obj.modes) ? obj.modes : [];
-  const modes: TransitMode[] = [];
-  for (const m of rawModes) {
-    if (typeof m === 'string') {
-      const trimmed = m.trim();
-      if (
-        TRANSIT_MODES.includes(trimmed as TransitMode) &&
-        !modes.includes(trimmed as TransitMode)
-      ) {
-        modes.push(trimmed as TransitMode);
-      }
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    const label = typeof obj.label === 'string' ? obj.label.trim() : '';
+    const minutes =
+      typeof obj.minutes === 'number' &&
+      Number.isFinite(obj.minutes) &&
+      obj.minutes >= 0
+        ? Math.round(obj.minutes)
+        : 0;
+    const cost = typeof obj.cost === 'string' ? obj.cost.trim() : '';
+
+    if (label || minutes > 0) {
+      options.push({
+        label: label || '未命名交通方式',
+        minutes,
+        ...(cost ? { cost } : {}),
+      });
     }
   }
 
-  const dur =
-    typeof obj.durationMinutes === 'number' &&
-    Number.isFinite(obj.durationMinutes) &&
-    obj.durationMinutes > 0
-      ? Math.round(obj.durationMinutes)
-      : 0;
-
-  const note = typeof obj.note === 'string' ? obj.note.trim() : '';
-
-  if (modes.length === 0 && dur === 0 && !note) return undefined;
-  return {
-    modes,
-    durationMinutes: dur,
-    ...(note ? { note } : {}),
-  };
+  return options.length > 0 ? options : undefined;
 }
 
 /** 驗證並解析旅程 JSON 文字，回傳清楚的繁體中文錯誤訊息 */
@@ -147,7 +138,15 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
         };
       }
 
-      const transitFromPrev = parseTransitInfo(sp.transitFromPrev);
+      const transportToNext = parseTransportOptions(sp.transportToNext);
+      const selectedTransportIndex =
+        typeof sp.selectedTransportIndex === 'number' &&
+        Number.isInteger(sp.selectedTransportIndex) &&
+        sp.selectedTransportIndex >= 0 &&
+        transportToNext &&
+        sp.selectedTransportIndex < transportToNext.length
+          ? sp.selectedTransportIndex
+          : 0;
 
       validatedSpots.push({
         name: sp.name.trim(),
@@ -157,17 +156,24 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
         mapsUrl: typeof sp.mapsUrl === 'string' ? sp.mapsUrl.trim() : '',
         summary: typeof sp.summary === 'string' ? sp.summary.trim() : '',
         budget: typeof sp.budget === 'string' ? sp.budget.trim() : '',
-        ...(transitFromPrev ? { transitFromPrev } : {}),
+        ...(transportToNext
+          ? { transportToNext, selectedTransportIndex }
+          : {}),
       });
     }
 
+    const dateStr = typeof day.date === 'string' ? day.date.trim() : '';
+    const hotelStr = typeof day.hotel === 'string' ? day.hotel.trim() : '';
+
     validatedDays.push({
       dayNumber,
+      ...(dateStr ? { date: dateStr } : {}),
+      ...(hotelStr ? { hotel: hotelStr } : {}),
       spots: validatedSpots,
     });
   }
 
-  // 依 dayNumber 由小到大排序並重新編號確保連續
+  // 依 dayNumber 由小到大排序
   validatedDays.sort((a, b) => a.dayNumber - b.dayNumber);
 
   return {
@@ -184,6 +190,8 @@ export function portableToTrip(portable: PortableTrip): Trip {
   const now = Date.now();
   const days: TripDay[] = portable.days.map((d, idx) => ({
     dayNumber: d.dayNumber || idx + 1,
+    ...(d.date ? { date: d.date } : {}),
+    ...(d.hotel ? { hotel: d.hotel } : {}),
     spots: d.spots.map(
       (s): Spot => ({
         id: generateId(),
@@ -194,7 +202,12 @@ export function portableToTrip(portable: PortableTrip): Trip {
         mapsUrl: s.mapsUrl ?? '',
         summary: s.summary ?? '',
         budget: s.budget ?? '',
-        ...(s.transitFromPrev ? { transitFromPrev: s.transitFromPrev } : {}),
+        ...(s.transportToNext
+          ? {
+              transportToNext: s.transportToNext,
+              selectedTransportIndex: s.selectedTransportIndex ?? 0,
+            }
+          : {}),
       })
     ),
   }));
@@ -214,6 +227,8 @@ export function tripToPortable(trip: Trip): PortableTrip {
     title: trip.title,
     days: trip.days.map((d) => ({
       dayNumber: d.dayNumber,
+      ...(d.date ? { date: d.date } : {}),
+      ...(d.hotel ? { hotel: d.hotel } : {}),
       spots: d.spots.map((s) => ({
         name: s.name,
         category: s.category,
@@ -222,7 +237,14 @@ export function tripToPortable(trip: Trip): PortableTrip {
         ...(s.mapsUrl ? { mapsUrl: s.mapsUrl } : {}),
         summary: s.summary || '',
         ...(s.budget ? { budget: s.budget } : {}),
-        ...(s.transitFromPrev ? { transitFromPrev: s.transitFromPrev } : {}),
+        ...(s.transportToNext && s.transportToNext.length > 0
+          ? {
+              transportToNext: s.transportToNext,
+              ...(s.selectedTransportIndex
+                ? { selectedTransportIndex: s.selectedTransportIndex }
+                : {}),
+            }
+          : {}),
       })),
     })),
   };
