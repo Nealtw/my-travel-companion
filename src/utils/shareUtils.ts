@@ -5,9 +5,12 @@ import {
 } from 'lz-string';
 import {
   SPOT_CATEGORIES,
+  TRANSIT_MODES,
   type PortableTrip,
   type Spot,
   type SpotCategory,
+  type TransitInfo,
+  type TransitMode,
   type Trip,
   type TripDay,
 } from '../types';
@@ -24,6 +27,42 @@ function stripMarkdownCodeFence(raw: string): string {
   const trimmed = raw.trim();
   const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   return fenceMatch ? fenceMatch[1].trim() : trimmed;
+}
+
+/** 解析選填的 transitFromPrev 物件（相容舊版無交通欄位的 JSON） */
+function parseTransitInfo(raw: unknown): TransitInfo | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+
+  const rawModes = Array.isArray(obj.modes) ? obj.modes : [];
+  const modes: TransitMode[] = [];
+  for (const m of rawModes) {
+    if (typeof m === 'string') {
+      const trimmed = m.trim();
+      if (
+        TRANSIT_MODES.includes(trimmed as TransitMode) &&
+        !modes.includes(trimmed as TransitMode)
+      ) {
+        modes.push(trimmed as TransitMode);
+      }
+    }
+  }
+
+  const dur =
+    typeof obj.durationMinutes === 'number' &&
+    Number.isFinite(obj.durationMinutes) &&
+    obj.durationMinutes > 0
+      ? Math.round(obj.durationMinutes)
+      : 0;
+
+  const note = typeof obj.note === 'string' ? obj.note.trim() : '';
+
+  if (modes.length === 0 && dur === 0 && !note) return undefined;
+  return {
+    modes,
+    durationMinutes: dur,
+    ...(note ? { note } : {}),
+  };
 }
 
 /** 驗證並解析旅程 JSON 文字，回傳清楚的繁體中文錯誤訊息 */
@@ -108,6 +147,8 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
         };
       }
 
+      const transitFromPrev = parseTransitInfo(sp.transitFromPrev);
+
       validatedSpots.push({
         name: sp.name.trim(),
         category: rawCategory as SpotCategory,
@@ -116,6 +157,7 @@ export function parseAndValidateTripJson(rawText: string): ValidationResult {
         mapsUrl: typeof sp.mapsUrl === 'string' ? sp.mapsUrl.trim() : '',
         summary: typeof sp.summary === 'string' ? sp.summary.trim() : '',
         budget: typeof sp.budget === 'string' ? sp.budget.trim() : '',
+        ...(transitFromPrev ? { transitFromPrev } : {}),
       });
     }
 
@@ -152,6 +194,7 @@ export function portableToTrip(portable: PortableTrip): Trip {
         mapsUrl: s.mapsUrl ?? '',
         summary: s.summary ?? '',
         budget: s.budget ?? '',
+        ...(s.transitFromPrev ? { transitFromPrev: s.transitFromPrev } : {}),
       })
     ),
   }));
@@ -179,6 +222,7 @@ export function tripToPortable(trip: Trip): PortableTrip {
         ...(s.mapsUrl ? { mapsUrl: s.mapsUrl } : {}),
         summary: s.summary || '',
         ...(s.budget ? { budget: s.budget } : {}),
+        ...(s.transitFromPrev ? { transitFromPrev: s.transitFromPrev } : {}),
       })),
     })),
   };

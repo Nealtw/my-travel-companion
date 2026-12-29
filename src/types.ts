@@ -11,6 +11,38 @@ export const SPOT_CATEGORIES: SpotCategory[] = [
   '交通',
 ];
 
+/** 景點間交通工具選項（支援多選勾選） */
+export type TransitMode =
+  | '步行'
+  | '捷運'
+  | '公車'
+  | '火車'
+  | '計程車'
+  | '自駕'
+  | '船'
+  | '飛機';
+
+export const TRANSIT_MODES: TransitMode[] = [
+  '步行',
+  '捷運',
+  '公車',
+  '火車',
+  '計程車',
+  '自駕',
+  '船',
+  '飛機',
+];
+
+/** 從上一站前往本站的預估交通資訊 */
+export interface TransitInfo {
+  /** 預估交通工具（可多選，例如：["步行", "捷運"]） */
+  modes: TransitMode[];
+  /** 預估交通時間（分鐘） */
+  durationMinutes: number;
+  /** 選填：簡短轉乘或路線備註 */
+  note?: string;
+}
+
 /** 單一景點卡片資料結構 */
 export interface Spot {
   id: string;
@@ -28,6 +60,8 @@ export interface Spot {
   summary: string;
   /** 預算 / 花費備註（選填） */
   budget?: string;
+  /** 從上一站前往本站的預估交通資訊（當日第一站通常留空） */
+  transitFromPrev?: TransitInfo;
 }
 
 /** 單日行程資料結構 */
@@ -60,6 +94,7 @@ export interface PortableSpot {
   mapsUrl?: string;
   summary?: string;
   budget?: string;
+  transitFromPrev?: TransitInfo;
 }
 
 export interface PortableDay {

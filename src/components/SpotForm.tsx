@@ -1,7 +1,13 @@
 // 新增／編輯景點表單元件（手機端以彈窗呈現，電腦端可直接常駐於右側編輯欄）
 import { useEffect, useState, type FormEvent } from 'react';
-import { X, Save, Plus } from 'lucide-react';
-import { SPOT_CATEGORIES, type Spot, type SpotCategory } from '../types';
+import { X, Save, Plus, Route } from 'lucide-react';
+import {
+  SPOT_CATEGORIES,
+  TRANSIT_MODES,
+  type Spot,
+  type SpotCategory,
+  type TransitMode,
+} from '../types';
 import { CATEGORY_META } from '../utils/categoryStyles';
 
 export type SpotFormValues = Omit<Spot, 'id'>;
@@ -22,6 +28,7 @@ const EMPTY_VALUES: SpotFormValues = {
   mapsUrl: '',
   summary: '',
   budget: '',
+  transitFromPrev: undefined,
 };
 
 export function SpotForm({
@@ -32,6 +39,9 @@ export function SpotForm({
   isModal = false,
 }: SpotFormProps) {
   const [values, setValues] = useState<SpotFormValues>(EMPTY_VALUES);
+  const [transitModes, setTransitModes] = useState<TransitMode[]>([]);
+  const [transitMins, setTransitMins] = useState('');
+  const [transitNote, setTransitNote] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -44,12 +54,29 @@ export function SpotForm({
         mapsUrl: initialSpot.mapsUrl ?? '',
         summary: initialSpot.summary,
         budget: initialSpot.budget ?? '',
+        transitFromPrev: initialSpot.transitFromPrev,
       });
+      setTransitModes(initialSpot.transitFromPrev?.modes ?? []);
+      setTransitMins(
+        initialSpot.transitFromPrev?.durationMinutes
+          ? String(initialSpot.transitFromPrev.durationMinutes)
+          : ''
+      );
+      setTransitNote(initialSpot.transitFromPrev?.note ?? '');
     } else {
       setValues(EMPTY_VALUES);
+      setTransitModes([]);
+      setTransitMins('');
+      setTransitNote('');
     }
     setError('');
   }, [initialSpot, dayNumber]);
+
+  const toggleTransitMode = (mode: TransitMode) => {
+    setTransitModes((prev) =>
+      prev.includes(mode) ? prev.filter((m) => m !== mode) : [...prev, mode]
+    );
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -57,6 +84,18 @@ export function SpotForm({
       setError('請輸入景點名稱');
       return;
     }
+
+    const mins = Math.max(0, Math.round(Number(transitMins) || 0));
+    const trimmedNote = transitNote.trim();
+    const transitFromPrev =
+      transitModes.length > 0 || mins > 0 || trimmedNote
+        ? {
+            modes: transitModes,
+            durationMinutes: mins,
+            ...(trimmedNote ? { note: trimmedNote } : {}),
+          }
+        : undefined;
+
     onSubmit({
       ...values,
       name: values.name.trim(),
@@ -65,9 +104,14 @@ export function SpotForm({
       mapsUrl: values.mapsUrl?.trim() ?? '',
       summary: values.summary.trim(),
       budget: values.budget?.trim() ?? '',
+      ...(transitFromPrev ? { transitFromPrev } : { transitFromPrev: undefined }),
     });
+
     if (!initialSpot) {
       setValues(EMPTY_VALUES);
+      setTransitModes([]);
+      setTransitMins('');
+      setTransitNote('');
     }
   };
 
@@ -179,6 +223,59 @@ export function SpotForm({
             }
             placeholder="例如：1.5 小時"
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+        </div>
+      </div>
+
+      {/* 從上一站前往本站的交通方式（多選勾選）與預估分鐘數 */}
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <Route className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+          <span>從上一站前往交通（選填，可多選勾選）</span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5">
+          {TRANSIT_MODES.map((mode) => {
+            const checked = transitModes.includes(mode);
+            return (
+              <label
+                key={mode}
+                className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-xs font-semibold transition-colors select-none ${
+                  checked
+                    ? 'border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleTransitMode(mode)}
+                  className="h-3.5 w-3.5 accent-teal-600"
+                />
+                <span>{mode}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="mt-2.5 grid grid-cols-[110px_1fr] gap-2">
+          <input
+            type="number"
+            min={0}
+            max={1440}
+            value={transitMins}
+            onChange={(e) => setTransitMins(e.target.value)}
+            placeholder="分鐘數"
+            aria-label="預估交通分鐘數"
+            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          <input
+            type="text"
+            value={transitNote}
+            onChange={(e) => setTransitNote(e.target.value)}
+            placeholder="轉乘備註（選填）"
+            aria-label="轉乘備註"
+            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </div>
       </div>

@@ -56,6 +56,13 @@ npm run preview   # 預覽正式版建置結果
    - **Build output directory**：`dist`
 4. 點擊 **Save and Deploy**，完成後即獲得免費 HTTPS 網址（`*.pages.dev`）。
 
+### 啟用 Cloudflare KV 短網址分享（選用，免費）
+
+若透過 Cloudflare Workers 部署，可啟用免費 KV 讓分享連結縮短成 `#s=xxxxxx`：
+1. 在 Cloudflare Dashboard 前往 **Storage & Databases → KV → Create a namespace**，命名為 `my-travel-shares` 並複製產生的 **Namespace ID**。
+2. 開啟專案根目錄的 `wrangler.jsonc`，取消 `kv_namespaces` 註解並貼上你的 Namespace ID（記得在前一行結尾補上逗號）。
+3. 推送更新到 GitHub，Cloudflare 重新部署後即自動啟用短網址（離線時仍會自動退回免後端壓縮連結）。
+
 ---
 
 ## 📱 手機「加入主畫面」安裝步驟（PWA）

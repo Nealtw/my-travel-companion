@@ -1,7 +1,7 @@
 // MyTravel Companion Service Worker
 // 負責快取 App Shell 與建置後的靜態資源，確保無網路（離線）時仍可正常開啟與瀏覽行程
 
-const CACHE_NAME = 'mytravel-companion-v2';
+const CACHE_NAME = 'mytravel-companion-v4';
 
 // 核心必備檔案清單（使用相對路徑以相容 GitHub Pages 子路徑與 Cloudflare Pages）
 const CORE_ASSETS = [
@@ -51,8 +51,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // 不攔截外部網域（例如 Google Maps 外部連結）
+  // 不攔截外部網域（例如 Google Maps 外部連結）與短網址分享 API
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   // 頁面導航請求
   if (request.mode === 'navigate') {

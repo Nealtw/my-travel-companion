@@ -1,6 +1,6 @@
 // MyTravel Companion 主應用程式元件
 // 整合 IndexedDB 離線儲存、多趟旅程與天數管理、RWD 雙欄／行動端介面、網址分享與主題切換
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarPlus,
   Compass,
@@ -19,6 +19,7 @@ import type {
   PortableTrip,
   Spot,
   ThemeMode,
+  TransitInfo,
   Trip,
 } from './types';
 import {
@@ -42,6 +43,7 @@ import {
 } from './utils/shareUtils';
 import { SpotCard } from './components/SpotCard';
 import { SpotForm, type SpotFormValues } from './components/SpotForm';
+import { TransitConnector } from './components/TransitConnector';
 import { ImportView } from './components/ImportView';
 import { TripsManagerView } from './components/TripsManagerView';
 import { SettingsView } from './components/SettingsView';
@@ -474,6 +476,68 @@ export default function App() {
     [activeTrip, activeDay, movingSpot, editingSpot, persistTrip, showToast]
   );
 
+  /** 更新景點間的預估交通方式與時間 */
+  const handleUpdateSpotTransit = useCallback(
+    async (spotId: string, transit: TransitInfo | undefined) => {
+      if (!activeTrip || !activeDay) return;
+      const updatedDays = activeTrip.days.map((d) =>
+        d.dayNumber === activeDay.dayNumber
+          ? {
+              ...d,
+              spots: d.spots.map((s) =>
+                s.id === spotId ? { ...s, transitFromPrev: transit } : s
+              ),
+            }
+          : d
+      );
+      await persistTrip({ ...activeTrip, days: updatedDays });
+      showToast('已更新預估交通資訊');
+    },
+    [activeTrip, activeDay, persistTrip, showToast]
+  );
+
+  /** 因交通時間較長，一鍵順延下一站預定時間 */
+  const handleDelayNextTime = useCallback(
+    async (spotId: string, newTime: string) => {
+      if (!activeTrip || !activeDay) return;
+      const updatedDays = activeTrip.days.map((d) =>
+        d.dayNumber === activeDay.dayNumber
+          ? {
+              ...d,
+              spots: d.spots.map((s) =>
+                s.id === spotId ? { ...s, time: newTime } : s
+              ),
+            }
+          : d
+      );
+      await persistTrip({ ...activeTrip, days: updatedDays });
+      showToast(`已將下一站預定時間順延至 ${newTime}`);
+    },
+    [activeTrip, activeDay, persistTrip, showToast]
+  );
+
+  /** 因交通時間較長，一鍵調整抵達時間並縮短下一站停留時間 */
+  const handleShortenNextDuration = useCallback(
+    async (spotId: string, newTime: string, newDuration: string) => {
+      if (!activeTrip || !activeDay) return;
+      const updatedDays = activeTrip.days.map((d) =>
+        d.dayNumber === activeDay.dayNumber
+          ? {
+              ...d,
+              spots: d.spots.map((s) =>
+                s.id === spotId
+                  ? { ...s, time: newTime, duration: newDuration }
+                  : s
+              ),
+            }
+          : d
+      );
+      await persistTrip({ ...activeTrip, days: updatedDays });
+      showToast(`已調整為 ${newTime} 抵達，停留縮短為 ${newDuration}`);
+    },
+    [activeTrip, activeDay, persistTrip, showToast]
+  );
+
   /** 批次匯入：建立新旅程 */
   const handleImportNew = useCallback(
     async (portable: PortableTrip) => {
@@ -894,22 +958,32 @@ export default function App() {
                   </div>
                 ) : (
                   activeDay.spots.map((spot, idx) => (
-                    <SpotCard
-                      key={spot.id}
-                      spot={spot}
-                      index={idx}
-                      total={activeDay.spots.length}
-                      hasMultipleDays={activeTrip.days.length > 1}
-                      isEditing={editingSpot?.id === spot.id}
-                      onEdit={(s) => {
-                        setEditingSpot(s);
-                        setMobileFormOpen(true);
-                      }}
-                      onDelete={handleDeleteSpot}
-                      onMoveUp={(i) => handleMoveSpot(i, -1)}
-                      onMoveDown={(i) => handleMoveSpot(i, 1)}
-                      onMoveDay={(s) => setMovingSpot(s)}
-                    />
+                    <Fragment key={spot.id}>
+                      {idx > 0 && (
+                        <TransitConnector
+                          prevSpot={activeDay.spots[idx - 1]}
+                          nextSpot={spot}
+                          onUpdateTransit={handleUpdateSpotTransit}
+                          onDelayNextTime={handleDelayNextTime}
+                          onShortenNextDuration={handleShortenNextDuration}
+                        />
+                      )}
+                      <SpotCard
+                        spot={spot}
+                        index={idx}
+                        total={activeDay.spots.length}
+                        hasMultipleDays={activeTrip.days.length > 1}
+                        isEditing={editingSpot?.id === spot.id}
+                        onEdit={(s) => {
+                          setEditingSpot(s);
+                          setMobileFormOpen(true);
+                        }}
+                        onDelete={handleDeleteSpot}
+                        onMoveUp={(i) => handleMoveSpot(i, -1)}
+                        onMoveDown={(i) => handleMoveSpot(i, 1)}
+                        onMoveDay={(s) => setMovingSpot(s)}
+                      />
+                    </Fragment>
                   ))
                 )}
               </div>

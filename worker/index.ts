@@ -55,6 +55,7 @@ export default {
 
       try {
         const bodyText = await request.text();
+        // 限制單筆大小（上限 256 KB，足以容納數百個景點）
         if (!bodyText || bodyText.length > 256 * 1024) {
           return jsonResponse({ error: '行程資料為空或超過大小限制' }, 400);
         }
@@ -64,6 +65,7 @@ export default {
           return jsonResponse({ error: '行程 JSON 格式不正確' }, 400);
         }
 
+        // 嘗試產生不重複的 6 碼短 ID（最多重試 5 次）
         let id = '';
         for (let attempt = 0; attempt < 5; attempt++) {
           const candidate = generateShortId(6);
@@ -77,6 +79,7 @@ export default {
           id = generateShortId(8);
         }
 
+        // 存入 Cloudflare KV（保留 180 天，期滿自動清理以節省免費空間）
         await env.SHARES_KV.put(`trip:${id}`, bodyText, {
           expirationTtl: 60 * 60 * 24 * 180,
         });

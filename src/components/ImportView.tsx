@@ -36,11 +36,30 @@ const EXAMPLE_JSON = `{
         {
           "name": "太宰府天滿宮",
           "category": "景點",
-          "time": "14:00",
+          "time": "13:20",
           "duration": "2.5 小時",
           "mapsUrl": "",
           "summary": "表參道必吃梅枝餅與隈研吾設計的星巴克概念店。",
-          "budget": "¥800"
+          "budget": "¥800",
+          "transitFromPrev": {
+            "modes": ["步行", "公車"],
+            "durationMinutes": 45,
+            "note": "博多巴士總站搭直達旅人號巴士前往太宰府"
+          }
+        },
+        {
+          "name": "博多都飯店（Miyako Hotel Hakata）",
+          "category": "住宿",
+          "time": "16:40",
+          "duration": "過夜休息",
+          "mapsUrl": "",
+          "summary": "Day 1 最後一站回飯店 Check-in，頂樓有天然溫泉可放鬆。",
+          "budget": "已預訂",
+          "transitFromPrev": {
+            "modes": ["公車", "步行"],
+            "durationMinutes": 45,
+            "note": "搭直達巴士返抵博多站筑紫口即達飯店"
+          }
         }
       ]
     },
@@ -48,13 +67,41 @@ const EXAMPLE_JSON = `{
       "dayNumber": 2,
       "spots": [
         {
+          "name": "博多都飯店（Miyako Hotel Hakata）",
+          "category": "住宿",
+          "time": "09:30",
+          "duration": "20 分鐘",
+          "mapsUrl": "",
+          "summary": "Day 2 第一站退房並寄放行李於櫃檯。",
+          "budget": ""
+        },
+        {
           "name": "天神地下街",
           "category": "購物",
-          "time": "10:30",
+          "time": "10:15",
           "duration": "2 小時",
           "mapsUrl": "",
           "summary": "雨天備案首選，南北向全長約 600 公尺，記得帶護照享免稅。",
-          "budget": "¥5,000"
+          "budget": "¥5,000",
+          "transitFromPrev": {
+            "modes": ["捷運", "步行"],
+            "durationMinutes": 20,
+            "note": "博多站搭機場線至天神站"
+          }
+        },
+        {
+          "name": "福岡機場 國際線航廈（返家）",
+          "category": "交通",
+          "time": "13:00",
+          "duration": "2 小時",
+          "mapsUrl": "",
+          "summary": "返家日最後一站！預留時間辦理退稅與報到登機。",
+          "budget": "¥260",
+          "transitFromPrev": {
+            "modes": ["捷運", "公車"],
+            "durationMinutes": 35,
+            "note": "搭地鐵至福岡機場站轉免費接駁巴士至國際線"
+          }
         }
       ]
     }

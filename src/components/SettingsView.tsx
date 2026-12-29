@@ -7,16 +7,19 @@ import {
   Database,
   Monitor,
   Moon,
+  RefreshCw,
   RotateCcw,
   Smartphone,
   Sparkles,
   Sun,
+  Tag,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import type { ThemeMode } from '../types';
 import { AI_ITINERARY_PROMPT } from '../utils/prompts';
 import { copyToClipboard } from '../utils/shareUtils';
+import { APP_RELEASE_DATE, APP_RELEASE_NOTES, APP_VERSION } from '../version';
 
 interface SettingsViewProps {
   theme: ThemeMode;
@@ -38,6 +41,7 @@ export function SettingsView({
   onRestoreSampleTrip,
 }: SettingsViewProps) {
   const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   const handleCopyPrompt = async () => {
     const ok = await copyToClipboard(AI_ITINERARY_PROMPT);
@@ -49,6 +53,30 @@ export function SettingsView({
     }
   };
 
+  /** 強制檢查 Service Worker 更新並重新載入（不會清除 IndexedDB 行程資料） */
+  const handleCheckUpdate = async () => {
+    if (!isOnline) {
+      onShowToast('目前處於離線狀態，連線後再檢查更新', 'info');
+      return;
+    }
+    setCheckingUpdate(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      onShowToast('正在重新載入最新版本...', 'info');
+      window.setTimeout(() => window.location.reload(), 450);
+    } catch {
+      setCheckingUpdate(false);
+      onShowToast('檢查更新失敗，請手動重新整理網頁', 'error');
+    }
+  };
+
   const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
     { value: 'light', label: '淺色模式', icon: Sun },
     { value: 'dark', label: '深色模式', icon: Moon },
@@ -57,13 +85,19 @@ export function SettingsView({
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          設定與 AI 工具
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          自訂顯示外觀、複製 AI 行程整理專用 Prompt，以及檢視離線儲存狀態。
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            設定與 AI 工具
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            自訂顯示外觀、複製 AI 行程整理專用 Prompt，以及檢視離線儲存與目前版別。
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 font-mono text-xs font-bold text-teal-700 ring-1 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30">
+          <Tag className="h-3.5 w-3.5" />
+          <span>目前版別 {APP_VERSION}</span>
+        </span>
       </div>
 
       {/* 重點功能：複製 AI 行程整理 Prompt */}
@@ -187,7 +221,7 @@ export function SettingsView({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>新增一份「台北一日遊」範例旅程</span>
+            <span>新增一份「台北二日遊」範例旅程</span>
           </button>
         </div>
       </div>
@@ -207,6 +241,40 @@ export function SettingsView({
             <strong className="text-slate-800 dark:text-slate-200">Android Chrome：</strong>
             點擊右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。
           </li>
+        </ul>
+      </div>
+
+      {/* 版別與更新資訊 */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-50">
+              <Tag className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <span>版別與更新資訊</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              目前版別：<span className="font-mono font-bold text-slate-800 dark:text-slate-200">{APP_VERSION}</span>（更新日期：{APP_RELEASE_DATE}）
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCheckUpdate}
+            disabled={checkingUpdate}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+            <span>{checkingUpdate ? '更新中...' : '檢查並更新至最新版'}</span>
+          </button>
+        </div>
+
+        <ul className="mt-3 space-y-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+          {APP_RELEASE_NOTES.map((note) => (
+            <li key={note} className="flex items-start gap-1.5">
+              <span className="text-teal-600 dark:text-teal-400">•</span>
+              <span>{note}</span>
+            </li>
+          ))}
         </ul>
       </div>
     </section>
