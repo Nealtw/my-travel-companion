@@ -974,8 +974,8 @@ export default function App() {
 
             {/* 電腦端雙欄佈局：左側行程卡片流 + 右側常駐快速編輯／新增欄 */}
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-              {/* 景點卡片清單 */}
-              <div className="space-y-3.5">
+              {/* 景點卡片清單（交通連接器自帶虛線軌道間距，不加多餘空隙） */}
+              <div>
                 {activeDay.spots.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">

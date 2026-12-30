@@ -1,7 +1,7 @@
 // MyTravel Companion Service Worker
 // 負責快取 App Shell 與建置後的靜態資源，確保無網路（離線）時仍可正常開啟與瀏覽行程
 
-const CACHE_NAME = 'mytravel-companion-v6';
+const CACHE_NAME = 'mytravel-companion-v7';
 
 // 核心必備檔案清單（使用相對路徑以相容 GitHub Pages 子路徑與 Cloudflare Pages）
 const CORE_ASSETS = [

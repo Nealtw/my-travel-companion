@@ -1,11 +1,11 @@
 // 應用程式版本常數（統一供設定頁面顯示目前版別與更新紀錄）
-export const APP_VERSION = 'v1.4.0';
+export const APP_VERSION = 'v1.5.0';
 
-export const APP_RELEASE_DATE = '2026-12-29';
+export const APP_RELEASE_DATE = '2026-12-30';
 
 export const APP_RELEASE_NOTES = [
-  '景點卡片新增日文／當地名稱（nameJa）顯示與一鍵複製，Google Maps 搜尋與導航自動優先使用精準當地地名',
-  '交通選項卡片新增日文車次／路線（labelJa）與 Google Maps 英文對照（googleMapsLabel）顯示與編輯',
-  '同步更新 AI 行程整理 Prompt，自動產出日文地名與車次日英文對照',
-  '支援每日日期（date）、入住飯店（hotel）與切換不同交通方案即時重算下一站時間',
+  '全新主從視覺分層：景點卡片升級為立體主角卡片（含左側主題色條與實心編號），交通區塊改為縮排虛線軌道配角',
+  '交通選項預設精簡收合顯示目前方案，點「切換」再展開全部方案與日文／Maps 對照，大幅降低瀏覽疲勞',
+  '景點卡片支援日文／當地名稱（nameJa）顯示與一鍵複製，Google Maps 自動優先以精準地名導航',
+  '切換不同交通方案即時重算下一站抵達時間，延誤時自動跳出警示與一鍵順延／縮短停留按鈕',
 ];
